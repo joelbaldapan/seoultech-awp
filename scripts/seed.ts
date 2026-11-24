@@ -40,6 +40,9 @@ const BOB: DemoSign[] = [
 ];
 
 async function main(): Promise<void> {
+  // In production the seed runs on every start, but only adds the demo accounts when asked to.
+  if (process.argv.includes('--if-enabled') && process.env.SEED_DEMO_ACCOUNTS !== 'true') return;
+
   const config = loadConfig();
   const db = openDatabase(config.databasePath);
   const app = createApp({ config, db, modules, serveClient: false });

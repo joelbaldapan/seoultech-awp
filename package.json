@@ -10,6 +10,8 @@
   "scripts": {
     "start": "npm run build && tsx server/index.ts",
     "build": "vite build",
+    "serve": "tsx server/index.ts",
+    "start:prod": "tsx scripts/seed.ts --if-enabled && tsx server/index.ts",
     "dev": "concurrently -n api,web -c blue,green \"tsx watch server/index.ts\" \"vite\"",
     "seed": "tsx scripts/seed.ts",
     "test": "tsx --test --test-reporter=spec tests/*.test.ts",
