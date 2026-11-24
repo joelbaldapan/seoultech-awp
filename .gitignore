@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+data/*
+!data/.gitkeep
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+
+# Local tooling and course files that are not part of the app
+.agent/
+.agents/
+.claude/
+.gemini/
+*.pdf
