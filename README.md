@@ -67,6 +67,17 @@ Same steps with Node 20.11 or newer: `npm install`, create `.env`, `npm start`, 
 
 Without a key, Signpost works fully and you type meanings yourself. For automatic meanings, register for a free key at <https://krdict.korean.go.kr/openApi/openApiInfo> (50,000 requests a day) and set `KRDICT_API_KEY` in `.env`. Lookups are cached in SQLite, so each word spends the quota once.
 
+### Deploying (Railway)
+
+The repo deploys as a Docker image (`Dockerfile`, `railway.json`). SQLite and uploaded photos live on a volume mounted at `/data`, so they survive restarts.
+
+1. In Railway, create a project from this GitHub repository.
+2. Add a volume to the service, mounted at `/data`.
+3. Set the variables: `SESSION_SECRET` (48 random bytes, as above), optionally `KRDICT_API_KEY`, and `SEED_DEMO_ACCOUNTS=true` to create the demo accounts on start (skip it for a clean app).
+4. Generate a public domain in the service's networking settings.
+
+Railway checks `/api/health` before switching traffic to a new deploy. On the free plan the service sleeps when idle and wakes on the next visit.
+
 ### Demo accounts (after `npm run seed`)
 
 | Email | Password | Data |
@@ -81,6 +92,7 @@ All demo data is invented.
 | Command | What it does |
 | --- | --- |
 | `npm start` | Builds the client and starts the server on `PORT` (default 3000) |
+| `npm run serve` | Starts the server without rebuilding |
 | `npm run dev` | API with reload on :3000 and Vite on :5173 (proxying `/api`) |
 | `npm test` | Runs every test in `tests/` |
 | `npm run seed` | Adds the demo accounts |
@@ -96,6 +108,7 @@ Every route is under `/api` and returns JSON. Requests that change data must sen
 | POST | /api/auth/login | No | Start a session (200; 401 with one message for any wrong email or password) |
 | POST | /api/auth/logout | No | Destroy the session and clear the cookie |
 | GET | /api/auth/me | Yes | The signed-in user |
+| GET | /api/health | No | Liveness check used by the host |
 | GET | /api/captures | Yes | Your signs, newest first (`limit`, `offset`) |
 | POST | /api/captures | Yes | Save a sign: `text`, `placeLabel`, `lat`, `lng`, optional `image` (multipart) |
 | GET | /api/captures/:id | Owner only | One sign |
@@ -210,6 +223,7 @@ Each test file starts its own server on a free port with an in-memory database, 
 3. **Security hardening.** Content-Security-Policy and other headers (helmet), rate limits on sign-in and dictionary lookups, CSRF protection through a required custom header, session fixation protection, timing-safe login for unknown emails, image type checked from the file's bytes, and photos re-encoded in the browser so their EXIF data is never uploaded.
 4. **Persistent session store.** `server/core/session/sqliteSessionStore.ts`.
 5. **Map.** Leaflet with OpenStreetMap tiles, plus a pin picker.
+6. **Live deployment.** Docker image on Railway with a persistent volume and a health check.
 
 ## Architecture: adding a feature without editing existing ones
 
