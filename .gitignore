@@ -14,3 +14,4 @@ data/*
 .claude/
 .gemini/
 *.pdf
+.impeccable/config.local.json
