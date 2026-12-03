@@ -19,7 +19,7 @@ Exchange students in Seoul pass hundreds of Korean signs a day: subway exits, sh
 - **Accounts**: register, sign in, sign out; sessions survive a server restart.
 - **Scan a sign**: take or choose a photo, drag a box around the text, and read it with OCR in the browser (Tesseract.js, Korean + English). Fix anything it misread.
 - **Find the words**: the text is split into words, particles and polite endings are stripped (화장실은 → 화장실, 당기세요 → 당기다), and each word is looked up for an English meaning (Wiktionary, or the Korean Learners' Dictionary first when a key is set). Pick which to keep and edit the meanings.
-- **Pin the place**: taken from the photo's GPS when present, otherwise your current location, or tap the map.
+- **Pin the place**: taken from the photo's GPS when present, otherwise your current location; search for the place by name (OpenStreetMap), or tap the map.
 - **Map**: every sign you scanned on a map; signs with words due are highlighted.
 - **Review**: spaced repetition (SM-2) with Again / Hard / Good / Easy, showing the interval each button schedules. With location on, the words found nearest to you come first.
 - **Manage**: search your signs, edit a sign's text, place and pin, edit or remove words, add words by hand, delete a sign with its words.
@@ -124,6 +124,7 @@ Every route is under `/api` and returns JSON. Requests that change data must sen
 | GET | /api/dictionary/status | Yes | Whether a dictionary is connected |
 | POST | /api/dictionary/analyze | Yes | Split sign text into words and look them up |
 | GET | /api/dictionary/lookup | Yes | Look up one word (`q`) |
+| GET | /api/places/search | Yes | Find a place by name (`q`), preferring results near `lat`/`lng` |
 | GET | /api/reviews/queue | Yes | Words due now, nearest first when `lat`/`lng` are sent |
 | GET | /api/reviews | Yes | Your recent reviews |
 | POST | /api/reviews | Yes | Grade a word (`cardId`, `grade`); 404 if the word is not yours |
@@ -180,7 +181,7 @@ erDiagram
   }
 ```
 
-Also: `sessions` (express-session store), `dictionary_cache` (one row per looked-up word), and `schema_migrations` (which migrations have run). Foreign keys cascade on delete, and `(owner_id, term)` is unique so a word is learned once.
+Also: `sessions` (express-session store), `dictionary_cache` (one row per looked-up word), `geocode_cache` (recent place searches), and `schema_migrations` (which migrations have run). Foreign keys cascade on delete, and `(owner_id, term)` is unique so a word is learned once.
 
 ## How the requirements are met
 
@@ -215,6 +216,7 @@ Each test file starts its own server on a free port with an in-memory database, 
 | `tests/04-input-and-storage.test.ts` | Duplicate email is 409, every registration field is validated, passwords are bcrypt hashes, SQL in input is stored as text, writes without the CSRF header are 403 |
 | `tests/05-scheduler.test.ts` | The SM-2 intervals and ease limits |
 | `tests/06-dictionary.test.ts` | Parsing of KRDict and Wiktionary responses, the provider fallback chain, and the Korean tokenizer |
+| `tests/07-places.test.ts` | Place search results are parsed and de-duplicated; the search needs a session and validates its input |
 
 ## Extensions
 
@@ -244,6 +246,7 @@ To add, say, a `streaks` feature: create `server/modules/streaks/streaks.module.
 | `Scheduler` | `Sm2Scheduler` | e.g. FSRS, chosen in `reviews.module.ts` |
 | `QueueOrdering` | `nearbyFirst`, `dueFirst` | A new ordering object |
 | `ImageStore` | `LocalDiskImageStore` | e.g. object storage |
+| `Geocoder` | `NominatimGeocoder`, wrapped in `CachingGeocoder` | e.g. Kakao or Naver local search, in `places.module.ts` |
 | `OcrEngine` (client) | `tesseractEngine` | e.g. a server-side vision model |
 | `PasswordHasher` | `BcryptPasswordHasher` | e.g. argon2 |
 
@@ -262,7 +265,7 @@ Services receive their dependencies through the constructor, so each one can be 
 
 - **AI assistance:** Claude (Anthropic) was used to help design the architecture and to write code, tests, styles and this README.
 - **Course code:** written from scratch, following the Week 11 Research Portal patterns (requireAuth, `WHERE owner_id = ?`, express-session).
-- **Map data** © OpenStreetMap contributors.
+- **Map data and place search** © OpenStreetMap contributors (ODbL), via the Nominatim search service.
 - **Dictionary:** English Wiktionary (CC BY-SA 4.0) and 한국어기초사전 (Korean Learners' Dictionary), National Institute of Korean Language.
 - **Libraries:** Tesseract.js, Leaflet, react-leaflet, exifr, Pretendard (SIL Open Font License), Lucide icons.
 - **SM-2:** P. A. Wozniak, *Optimization of learning*, 1990.
