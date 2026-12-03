@@ -5,16 +5,23 @@ import { createDictionaryRouter } from './dictionary.routes.ts';
 import { DictionaryService } from './dictionary.service.ts';
 import { CachingDictionaryProvider, dictionaryCacheMigrations } from './providers/cachingProvider.ts';
 import type { DictionaryProvider } from './providers/DictionaryProvider.ts';
+import { FallbackDictionaryProvider } from './providers/fallbackProvider.ts';
 import { KrdictProvider } from './providers/krdictProvider.ts';
-import { ManualDictionaryProvider } from './providers/manualProvider.ts';
+import { WiktionaryProvider } from './providers/wiktionaryProvider.ts';
 import { RuleBasedKoreanTokenizer } from './tokenizer/ruleBasedKoreanTokenizer.ts';
 
 export const DictionaryServiceKey = serviceKey<DictionaryService>('dictionary.service');
 
-/** To add a dictionary, implement DictionaryProvider and choose it here. */
+/**
+ * To add a dictionary, implement DictionaryProvider and add it to this list.
+ * KRDict (learner-friendly, needs a free key) goes first when configured; Wiktionary
+ * needs no key and covers the rest.
+ */
 function chooseProvider(config: AppConfig): DictionaryProvider {
-  if (config.krdictApiKey) return new KrdictProvider(config.krdictApiKey);
-  return new ManualDictionaryProvider();
+  const providers: DictionaryProvider[] = [];
+  if (config.krdictApiKey) providers.push(new KrdictProvider(config.krdictApiKey));
+  providers.push(new WiktionaryProvider());
+  return providers.length === 1 ? providers[0]! : new FallbackDictionaryProvider(providers);
 }
 
 export const dictionaryModule: FeatureModule = {
@@ -22,8 +29,7 @@ export const dictionaryModule: FeatureModule = {
   basePath: 'dictionary',
   migrations: dictionaryCacheMigrations,
   register(ctx) {
-    const base = chooseProvider(ctx.config);
-    const provider = base.id === 'manual' ? base : new CachingDictionaryProvider(base, ctx.db);
+    const provider = new CachingDictionaryProvider(chooseProvider(ctx.config), ctx.db);
     ctx.services.provide(DictionaryServiceKey, new DictionaryService(provider, new RuleBasedKoreanTokenizer()));
   },
   createRouter(ctx) {

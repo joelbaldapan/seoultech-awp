@@ -18,9 +18,7 @@ function main(): void {
 
   const server = app.express.listen(config.port, () => {
     console.log(`Signpost is running at http://localhost:${config.port}`);
-    if (!config.krdictApiKey) {
-      console.log('KRDICT_API_KEY is not set: words are saved with meanings you type yourself.');
-    }
+    console.log(config.krdictApiKey ? 'Dictionary: KRDict, then Wiktionary.' : 'Dictionary: Wiktionary (set KRDICT_API_KEY to try KRDict first).');
   });
 
   const shutdown = () => {
