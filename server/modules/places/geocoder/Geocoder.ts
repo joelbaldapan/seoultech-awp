@@ -15,4 +15,9 @@ export interface Geocoder {
   search(query: string, near?: Coordinates): Promise<PlaceResult[]>;
 }
 
+/** Names the place at a point: the reverse of a search. */
+export interface ReverseGeocoder {
+  reverse(at: Coordinates): Promise<PlaceResult | null>;
+}
+
 export class GeocoderUnavailableError extends Error {}

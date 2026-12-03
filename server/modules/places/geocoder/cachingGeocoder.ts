@@ -1,7 +1,7 @@
 import type { Coordinates } from '../../../core/geo.ts';
 import type { Db } from '../../../db/database.ts';
 import type { Migration } from '../../../db/migrator.ts';
-import type { Geocoder, PlaceResult } from './Geocoder.ts';
+import type { Geocoder, PlaceResult, ReverseGeocoder } from './Geocoder.ts';
 
 export const geocodeCacheMigrations: readonly Migration[] = [
   {
@@ -21,9 +21,9 @@ export const geocodeCacheMigrations: readonly Migration[] = [
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Remembers searches so the same query near the same area is answered without a request. */
-export class CachingGeocoder implements Geocoder {
+export class CachingGeocoder implements Geocoder, ReverseGeocoder {
   constructor(
-    private readonly inner: Geocoder,
+    private readonly inner: Geocoder & ReverseGeocoder,
     private readonly db: Db,
   ) {}
 
@@ -34,22 +34,27 @@ export class CachingGeocoder implements Geocoder {
   async search(query: string, near?: Coordinates): Promise<PlaceResult[]> {
     // Round the bias to about 10 km so nearby searches share a cache entry.
     const area = near ? `${near.lat.toFixed(1)},${near.lng.toFixed(1)}` : 'anywhere';
-    const key = `${query.trim().toLowerCase()}|${area}`;
+    return this.cached(`${query.trim().toLowerCase()}|${area}`, () => this.inner.search(query, near));
+  }
 
-    const cached = this.db
+  reverse(at: Coordinates): Promise<PlaceResult | null> {
+    // Four decimals is about 10 m: taps that close together share one lookup.
+    return this.cached(`@${at.lat.toFixed(4)},${at.lng.toFixed(4)}`, () => this.inner.reverse(at));
+  }
+
+  private async cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+    const row = this.db
       .prepare('SELECT results, fetched_at FROM geocode_cache WHERE geocoder = ? AND cache_key = ?')
       .get(this.inner.id, key) as { results: string; fetched_at: string } | undefined;
-    if (cached && Date.now() - Date.parse(cached.fetched_at) < SEVEN_DAYS_MS) {
-      return JSON.parse(cached.results) as PlaceResult[];
-    }
+    if (row && Date.now() - Date.parse(row.fetched_at) < SEVEN_DAYS_MS) return JSON.parse(row.results) as T;
 
-    const results = await this.inner.search(query, near);
+    const value = await load();
     this.db
       .prepare(
         `INSERT INTO geocode_cache (geocoder, cache_key, results) VALUES (?, ?, ?)
          ON CONFLICT (geocoder, cache_key) DO UPDATE SET results = excluded.results, fetched_at = excluded.fetched_at`,
       )
-      .run(this.inner.id, key, JSON.stringify(results));
-    return results;
+      .run(this.inner.id, key, JSON.stringify(value));
+    return value;
   }
 }
