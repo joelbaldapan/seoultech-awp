@@ -1,6 +1,14 @@
 import type { Db } from '../../db/database.ts';
 import type { Migration } from '../../db/migrator.ts';
 
+/** The boxed text inside the photo, as fractions (0 to 1) of the photo's width and height. */
+export interface Highlight {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface Capture {
   id: number;
   text: string;
@@ -8,6 +16,7 @@ export interface Capture {
   lat: number | null;
   lng: number | null;
   hasImage: boolean;
+  highlight: Highlight | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -22,6 +31,7 @@ export interface NewCapture {
   lat: number | null;
   lng: number | null;
   imageFile: string | null;
+  highlight: Highlight | null;
 }
 
 export type CapturePatch = Partial<Pick<NewCapture, 'text' | 'placeLabel' | 'lat' | 'lng'>>;
@@ -54,6 +64,15 @@ export const captureMigrations: readonly Migration[] = [
       CREATE INDEX captures_owner_created ON captures (owner_id, created_at DESC);
     `,
   },
+  {
+    id: 'captures-002-highlight',
+    up: `
+      ALTER TABLE captures ADD COLUMN highlight_x REAL;
+      ALTER TABLE captures ADD COLUMN highlight_y REAL;
+      ALTER TABLE captures ADD COLUMN highlight_w REAL;
+      ALTER TABLE captures ADD COLUMN highlight_h REAL;
+    `,
+  },
 ];
 
 interface CaptureRow {
@@ -64,8 +83,22 @@ interface CaptureRow {
   lat: number | null;
   lng: number | null;
   image_file: string | null;
+  highlight_x: number | null;
+  highlight_y: number | null;
+  highlight_w: number | null;
+  highlight_h: number | null;
   created_at: string;
   updated_at: string;
+}
+
+export function highlightFrom(row: {
+  highlight_x: number | null;
+  highlight_y: number | null;
+  highlight_w: number | null;
+  highlight_h: number | null;
+}): Highlight | null {
+  if (row.highlight_x === null || row.highlight_y === null || row.highlight_w === null || row.highlight_h === null) return null;
+  return { x: row.highlight_x, y: row.highlight_y, width: row.highlight_w, height: row.highlight_h };
 }
 
 const toCapture = (row: CaptureRow): CaptureWithImage => ({
@@ -76,6 +109,7 @@ const toCapture = (row: CaptureRow): CaptureWithImage => ({
   lng: row.lng,
   hasImage: row.image_file !== null,
   imageFile: row.image_file,
+  highlight: highlightFrom(row),
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -105,10 +139,21 @@ export class SqliteCaptureRepository implements CaptureRepository {
   create(ownerId: number, capture: NewCapture): Capture {
     const row = this.db
       .prepare(
-        `INSERT INTO captures (owner_id, text, place_label, lat, lng, image_file)
-         VALUES (?, ?, ?, ?, ?, ?) RETURNING *`,
+        `INSERT INTO captures (owner_id, text, place_label, lat, lng, image_file, highlight_x, highlight_y, highlight_w, highlight_h)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
       )
-      .get(ownerId, capture.text, capture.placeLabel, capture.lat, capture.lng, capture.imageFile) as CaptureRow;
+      .get(
+        ownerId,
+        capture.text,
+        capture.placeLabel,
+        capture.lat,
+        capture.lng,
+        capture.imageFile,
+        capture.highlight?.x ?? null,
+        capture.highlight?.y ?? null,
+        capture.highlight?.width ?? null,
+        capture.highlight?.height ?? null,
+      ) as CaptureRow;
     return withoutImage(toCapture(row));
   }
 

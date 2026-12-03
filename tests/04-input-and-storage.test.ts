@@ -52,3 +52,38 @@ test('a duplicate word returns 409 and invalid ids return 400', async () => {
   assert.equal(second.status, 409);
   assert.equal((await browser.get('/captures/not-a-number')).status, 400);
 });
+
+async function upload(browser: Browser, fields: Record<string, string>, withPhoto: boolean) {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
+  if (withPhoto) {
+    // The 8-byte PNG signature is enough for the server's format check.
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+    form.set('image', new Blob([png], { type: 'image/png' }), 'sign.png');
+  }
+  const response = await fetch(`${server.baseUrl}/api/captures`, {
+    method: 'POST',
+    headers: { 'X-Requested-With': 'signpost', Cookie: browser.cookie ?? '' },
+    body: form,
+  });
+  return { status: response.status, body: (await response.json()) as { capture: { highlight: unknown } } };
+}
+
+test('the full photo is kept with the box around the text', async () => {
+  const browser = await signedInBrowser(server.baseUrl, 'photo@test.com');
+  const box = { highlightX: '0.1', highlightY: '0.2', highlightWidth: '0.5', highlightHeight: '0.25' };
+
+  const saved = await upload(browser, { text: '출구', ...box }, true);
+  assert.equal(saved.status, 201);
+  assert.deepEqual(saved.body.capture.highlight, { x: 0.1, y: 0.2, width: 0.5, height: 0.25 });
+
+  const half = await upload(browser, { text: '출구', highlightX: '0.1' }, true);
+  assert.equal(half.status, 400, 'a box needs all four sides');
+
+  const outside = await upload(browser, { text: '출구', ...box, highlightX: '0.8' }, true);
+  assert.equal(outside.status, 400, 'a box must fit inside the photo');
+
+  const noPhoto = await upload(browser, { text: '출구', ...box }, false);
+  assert.equal(noPhoto.status, 201);
+  assert.equal(noPhoto.body.capture.highlight, null, 'a box without a photo is dropped');
+});

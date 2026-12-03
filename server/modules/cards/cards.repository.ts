@@ -1,5 +1,6 @@
 import type { Db } from '../../db/database.ts';
 import type { Migration } from '../../db/migrator.ts';
+import { type Highlight, highlightFrom } from '../captures/captures.repository.ts';
 
 /** Spaced-repetition state. Written by the reviews module through CardService.saveSchedule. */
 export interface Schedule {
@@ -17,7 +18,14 @@ export interface Card extends Schedule {
   sourceId: string | null;
   createdAt: string;
   /** Where the word was found, copied from its capture for the map and the review screen. */
-  place: { label: string | null; lat: number | null; lng: number | null; signText: string; hasImage: boolean };
+  place: {
+    label: string | null;
+    lat: number | null;
+    lng: number | null;
+    signText: string;
+    hasImage: boolean;
+    highlight: Highlight | null;
+  };
 }
 
 export interface NewCard {
@@ -83,11 +91,16 @@ interface CardRow {
   lng: number | null;
   sign_text: string;
   image_file: string | null;
+  highlight_x: number | null;
+  highlight_y: number | null;
+  highlight_w: number | null;
+  highlight_h: number | null;
 }
 
 const SELECT_CARD = `
   SELECT cards.*, captures.place_label, captures.lat, captures.lng,
-         captures.text AS sign_text, captures.image_file
+         captures.text AS sign_text, captures.image_file,
+         captures.highlight_x, captures.highlight_y, captures.highlight_w, captures.highlight_h
   FROM cards JOIN captures ON captures.id = cards.capture_id
 `;
 
@@ -108,6 +121,7 @@ const toCard = (row: CardRow): Card => ({
     lng: row.lng,
     signText: row.sign_text,
     hasImage: row.image_file !== null,
+    highlight: highlightFrom(row),
   },
 });
 

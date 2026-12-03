@@ -1,5 +1,5 @@
 import { NotFoundError } from '../../core/http/errors.ts';
-import type { Capture, CapturePatch, CaptureRepository, CaptureWithImage } from './captures.repository.ts';
+import type { Capture, CapturePatch, CaptureRepository, CaptureWithImage, Highlight } from './captures.repository.ts';
 import type { ImageStore } from './imageStore.ts';
 
 export interface CreateCaptureInput {
@@ -8,6 +8,8 @@ export interface CreateCaptureInput {
   lat?: number | undefined;
   lng?: number | undefined;
   image?: Buffer | undefined;
+  /** Only kept together with a photo: it marks the text inside it. */
+  highlight?: Highlight | undefined;
 }
 
 export const CAPTURE_NOT_FOUND = 'We could not find that sign in your collection.';
@@ -38,6 +40,7 @@ export class CaptureService {
         lat: input.lat ?? null,
         lng: input.lng ?? null,
         imageFile: stored?.fileName ?? null,
+        highlight: stored && input.highlight ? input.highlight : null,
       });
     } catch (error) {
       if (stored) await this.images.remove(stored.fileName);
