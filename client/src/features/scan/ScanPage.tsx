@@ -251,8 +251,7 @@ export function ScanPage() {
           <h2 id="step-words">Words to keep</h2>
           {dictionary && !dictionary.lookupEnabled && (
             <Notice tone="info">
-              No dictionary is connected, so type each meaning yourself. Setting a free <code>KRDICT_API_KEY</code> fills
-              them in automatically.
+              The dictionary is switched off on this server, so type each meaning yourself.
             </Notice>
           )}
           {words.length === 0 && <p className="scan__hint">No Korean words were found in the text. Add them yourself below.</p>}
@@ -264,7 +263,7 @@ export function ScanPage() {
         <section className="scan__step" aria-labelledby="step-place">
           <h2 id="step-place">Where you saw it</h2>
           <p className="scan__hint">
-            {placeSource ? PLACE_SOURCE_TEXT[placeSource] : 'Tap the map to pin it.'} Tap the map to move the pin.
+            {placeSource ? `${PLACE_SOURCE_TEXT[placeSource]} Tap the map to move the pin.` : 'Tap the map where you saw the sign.'}
           </p>
           <PlacePicker
             value={place}
