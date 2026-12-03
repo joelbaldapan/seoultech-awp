@@ -18,7 +18,7 @@ Exchange students in Seoul pass hundreds of Korean signs a day: subway exits, sh
 
 - **Accounts**: register, sign in, sign out; sessions survive a server restart.
 - **Scan a sign**: take or choose a photo, drag a box around the text, and read it with OCR in the browser (Tesseract.js, Korean + English). Fix anything it misread.
-- **Find the words**: the text is split into words, particles and polite endings are stripped (화장실은 → 화장실, 당기세요 → 당기다), and each word is looked up in the Korean Learners' Dictionary when a key is set. Pick which to keep and edit the meanings.
+- **Find the words**: the text is split into words, particles and polite endings are stripped (화장실은 → 화장실, 당기세요 → 당기다), and each word is looked up for an English meaning (Wiktionary, or the Korean Learners' Dictionary first when a key is set). Pick which to keep and edit the meanings.
 - **Pin the place**: taken from the photo's GPS when present, otherwise your current location, or tap the map.
 - **Map**: every sign you scanned on a map; signs with words due are highlighted.
 - **Review**: spaced repetition (SM-2) with Again / Hard / Good / Easy, showing the interval each button schedules. With location on, the words found nearest to you come first.
@@ -36,7 +36,7 @@ Exchange students in Seoul pass hundreds of Korean signs a day: subway exits, sh
 | Auth | express-session (SQLite-backed store), bcrypt (bcryptjs, cost 12) |
 | Validation | zod |
 | Security | helmet (CSP), express-rate-limit, custom CSRF header check |
-| Dictionary | 한국어기초사전 Open API (National Institute of Korean Language), optional |
+| Dictionary | Wiktionary REST API (no key); 한국어기초사전 Open API (National Institute of Korean Language) first when a key is set |
 | Tests | Node's built-in test runner |
 
 ## Setup
@@ -65,7 +65,7 @@ Same steps with Node 20.11 or newer: `npm install`, create `.env`, `npm start`, 
 
 ### Dictionary key (optional)
 
-Without a key, Signpost works fully and you type meanings yourself. For automatic meanings, register for a free key at <https://krdict.korean.go.kr/openApi/openApiInfo> (50,000 requests a day) and set `KRDICT_API_KEY` in `.env`. Lookups are cached in SQLite, so each word spends the quota once.
+Meanings come from English Wiktionary with no setup. For learner-friendly entries from the National Institute of Korean Language, register for a free key at <https://krdict.korean.go.kr/openApi/openApiInfo> (50,000 requests a day) and set `KRDICT_API_KEY` in `.env`; KRDict is then tried first and Wiktionary fills any gaps. Lookups are cached in SQLite, so each word is fetched once.
 
 ### Deploying (Railway)
 
@@ -214,7 +214,7 @@ Each test file starts its own server on a free port with an in-memory database, 
 | `tests/03-session-logout.test.ts` | An old session cookie returns 401 after logout; login issues a new session id; the cookie is HttpOnly and SameSite |
 | `tests/04-input-and-storage.test.ts` | Duplicate email is 409, every registration field is validated, passwords are bcrypt hashes, SQL in input is stored as text, writes without the CSRF header are 403 |
 | `tests/05-scheduler.test.ts` | The SM-2 intervals and ease limits |
-| `tests/06-dictionary.test.ts` | Parsing of dictionary responses and the Korean tokenizer |
+| `tests/06-dictionary.test.ts` | Parsing of KRDict and Wiktionary responses, the provider fallback chain, and the Korean tokenizer |
 
 ## Extensions
 
@@ -239,7 +239,7 @@ To add, say, a `streaks` feature: create `server/modules/streaks/streaks.module.
 
 | Interface | Default | Swap in by |
 | --- | --- | --- |
-| `DictionaryProvider` | `KrdictProvider` (or manual entry), wrapped in `CachingDictionaryProvider` | Implement it and choose it in `dictionary.module.ts` |
+| `DictionaryProvider` | `WiktionaryProvider`, with `KrdictProvider` first when a key is set (`FallbackDictionaryProvider`), wrapped in `CachingDictionaryProvider` | Implement it and add it to the list in `dictionary.module.ts` |
 | `Tokenizer` | `RuleBasedKoreanTokenizer` | A morphological analyser with the same interface |
 | `Scheduler` | `Sm2Scheduler` | e.g. FSRS, chosen in `reviews.module.ts` |
 | `QueueOrdering` | `nearbyFirst`, `dueFirst` | A new ordering object |
@@ -263,6 +263,6 @@ Services receive their dependencies through the constructor, so each one can be 
 - **AI assistance:** Claude (Anthropic) was used to help design the architecture and to write code, tests, styles and this README.
 - **Course code:** written from scratch, following the Week 11 Research Portal patterns (requireAuth, `WHERE owner_id = ?`, express-session).
 - **Map data** © OpenStreetMap contributors.
-- **Dictionary:** 한국어기초사전 (Korean Learners' Dictionary), National Institute of Korean Language.
+- **Dictionary:** English Wiktionary (CC BY-SA 4.0) and 한국어기초사전 (Korean Learners' Dictionary), National Institute of Korean Language.
 - **Libraries:** Tesseract.js, Leaflet, react-leaflet, exifr, Pretendard (SIL Open Font License), Lucide icons.
 - **SM-2:** P. A. Wozniak, *Optimization of learning*, 1990.
