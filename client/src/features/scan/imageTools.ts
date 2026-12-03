@@ -1,5 +1,5 @@
 import exifr from 'exifr';
-import type { Coordinates } from '../../lib/types';
+import type { Coordinates, Highlight } from '../../lib/types';
 
 export interface Rect {
   x: number;
@@ -52,10 +52,26 @@ export function regionForOcr(bitmap: ImageBitmap, region: Rect): Promise<Blob> {
   return toJpeg(drawRegion(bitmap, region, width, 'grayscale(1) contrast(1.35)'), 0.92);
 }
 
+const MAX_STORED_SIDE = 1600;
+
 /**
- * The crop that gets saved: only the sign, never the whole street, and re-encoded so the
- * original photo's metadata (camera, time, exact GPS) is not uploaded.
+ * The photo that gets saved: the whole picture, shrunk to at most 1600 px on its longest
+ * side and re-encoded, so the original's metadata (camera, time, exact GPS) is not uploaded.
  */
-export function regionForStorage(bitmap: ImageBitmap, region: Rect): Promise<Blob> {
-  return toJpeg(drawRegion(bitmap, region, Math.min(1200, region.width)), 0.85);
+export function photoForStorage(bitmap: ImageBitmap): Promise<Blob> {
+  const scale = Math.min(1, MAX_STORED_SIDE / Math.max(bitmap.width, bitmap.height));
+  return toJpeg(drawRegion(bitmap, wholeImage(bitmap), Math.round(bitmap.width * scale)), 0.85);
+}
+
+/** The box as fractions of the photo, so it still fits after the photo is resized. */
+export function toHighlight(bitmap: ImageBitmap, region: Rect): Highlight {
+  const round = (value: number) => Math.round(value * 10_000) / 10_000;
+  const x = round(region.x / bitmap.width);
+  const y = round(region.y / bitmap.height);
+  return {
+    x,
+    y,
+    width: Math.min(round(region.width / bitmap.width), 1 - x),
+    height: Math.min(round(region.height / bitmap.height), 1 - y),
+  };
 }

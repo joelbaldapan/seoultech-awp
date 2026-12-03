@@ -9,6 +9,14 @@ export interface Coordinates {
   lng: number;
 }
 
+/** The boxed text inside a photo, as fractions (0 to 1) of its width and height. */
+export interface Highlight {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface Capture {
   id: number;
   text: string;
@@ -16,6 +24,7 @@ export interface Capture {
   lat: number | null;
   lng: number | null;
   hasImage: boolean;
+  highlight: Highlight | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -31,7 +40,14 @@ export interface Card {
   repetitions: number;
   dueAt: string;
   createdAt: string;
-  place: { label: string | null; lat: number | null; lng: number | null; signText: string; hasImage: boolean };
+  place: {
+    label: string | null;
+    lat: number | null;
+    lng: number | null;
+    signText: string;
+    hasImage: boolean;
+    highlight: Highlight | null;
+  };
 }
 
 export type Grade = 'again' | 'hard' | 'good' | 'easy';

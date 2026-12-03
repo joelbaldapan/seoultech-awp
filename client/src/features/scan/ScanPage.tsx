@@ -15,7 +15,7 @@ import { PlacePicker } from '../map/PlacePicker';
 import { PlaceSearch } from '../map/PlaceSearch';
 import { usePlaceLabel } from '../map/usePlaceLabel';
 import { CropCanvas } from './CropCanvas';
-import { loadPhoto, readPhotoLocation, type Rect, regionForOcr, regionForStorage, wholeImage } from './imageTools';
+import { loadPhoto, photoForStorage, readPhotoLocation, type Rect, regionForOcr, toHighlight, wholeImage } from './imageTools';
 import type { OcrEngine, OcrProgress } from './ocr/OcrEngine';
 import { tesseractEngine } from './ocr/tesseractEngine';
 import { newDraftKey, type WordDraft, WordPicker } from './WordPicker';
@@ -155,8 +155,9 @@ export function ScanPage() {
     setSaving(true);
     setError(undefined);
     try {
-      const image = photo ? await regionForStorage(photo, selection ?? wholeImage(photo)) : undefined;
-      const capture = await capturesApi.create({ text, placeLabel: placeName.label, lat: place?.lat, lng: place?.lng, image });
+      const image = photo ? await photoForStorage(photo) : undefined;
+      const highlight = photo && selection ? toHighlight(photo, selection) : undefined;
+      const capture = await capturesApi.create({ text, placeLabel: placeName.label, lat: place?.lat, lng: place?.lng, image, highlight });
 
       const result: SavedState = { saved: 0, skipped: [] };
       for (const word of keptWords) {
@@ -216,7 +217,7 @@ export function ScanPage() {
               <input type="file" accept="image/*" className="visually-hidden" onChange={choosePhoto} />
               <ImagePlus size={28} aria-hidden="true" />
               <span className="photo-drop__title">Take or choose a photo</span>
-              <span className="photo-drop__detail">JPEG, PNG or WebP. Only the part you box is saved.</span>
+              <span className="photo-drop__detail">JPEG, PNG or WebP. The whole photo is saved, with your box marking the text.</span>
             </label>
             {!manual && (
               <button

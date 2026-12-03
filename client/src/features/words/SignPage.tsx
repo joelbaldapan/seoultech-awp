@@ -10,6 +10,7 @@ import type { Capture, Card, Coordinates } from '../../lib/types';
 import { useResource } from '../../lib/useResource';
 import { InputField, TextAreaField } from '../../ui/Field';
 import { Notice } from '../../ui/Notice';
+import { SignPhoto } from '../../ui/SignPhoto';
 import { SignPlate } from '../../ui/SignPlate';
 import { PlacePicker } from '../map/PlacePicker';
 import { PlaceSearch } from '../map/PlaceSearch';
@@ -200,7 +201,7 @@ export function SignPage() {
           )}
         </div>
         {capture.hasImage && (
-          <img className="sign-hero__photo" src={capturesApi.imageUrl(capture.id)} alt={`Photo of the sign reading ${capture.text}`} />
+          <SignPhoto src={capturesApi.imageUrl(capture.id)} alt={`Photo of the sign reading ${capture.text}`} highlight={capture.highlight} />
         )}
       </section>
 

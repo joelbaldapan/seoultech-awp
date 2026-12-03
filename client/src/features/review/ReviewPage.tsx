@@ -10,6 +10,7 @@ import { errorMessage } from '../../lib/http';
 import type { Grade, QueuedCard } from '../../lib/types';
 import { useResource } from '../../lib/useResource';
 import { Notice } from '../../ui/Notice';
+import { SignPhoto } from '../../ui/SignPhoto';
 import { SignPlate } from '../../ui/SignPlate';
 import './review.css';
 
@@ -172,7 +173,15 @@ export function ReviewPage() {
           <div className="review__answer">
             <p className="review__meaning">{card.meaning}</p>
             {card.place.signText !== card.term && <SignContext text={card.place.signText} term={card.term} />}
-            {card.place.hasImage && <img className="review__photo" src={capturesApi.imageUrl(card.captureId)} alt={`The sign where you found ${card.term}`} />}
+            {card.place.hasImage && (
+              <SignPhoto
+                key={card.id}
+                size="small"
+                src={capturesApi.imageUrl(card.captureId)}
+                alt={`The sign where you found ${card.term}`}
+                highlight={card.place.highlight}
+              />
+            )}
           </div>
         ) : (
           <button type="button" className="button button--primary button--large review__reveal" onClick={() => setRevealed(true)}>

@@ -57,6 +57,10 @@ kbd {
   animation: answer-in var(--duration-base) var(--ease-out);
 }
 
+.review__answer .sign-photo {
+  justify-items: center;
+}
+
 .review__meaning {
   font-size: var(--text-2xl);
   font-weight: var(--weight-bold);
@@ -73,11 +77,6 @@ kbd {
   background: var(--color-sign-tint);
   color: var(--color-sign-pressed);
   font-weight: var(--weight-bold);
-}
-
-.review__photo {
-  max-height: 10rem;
-  border-radius: var(--radius-s);
 }
 
 .review__grades {

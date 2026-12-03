@@ -144,14 +144,6 @@
   font-size: var(--text-sm);
 }
 
-.sign-hero__photo {
-  width: 100%;
-  max-height: 18rem;
-  object-fit: contain;
-  border-radius: var(--radius-m);
-  background: var(--color-ink);
-}
-
 .sign-map {
   height: 15rem;
   overflow: hidden;
