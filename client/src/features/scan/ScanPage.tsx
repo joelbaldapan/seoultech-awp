@@ -1,4 +1,4 @@
-import { ImagePlus, LocateFixed, ScanText } from 'lucide-react';
+import { Focus, ImagePlus, LocateFixed, Maximize, ScanText } from 'lucide-react';
 import { type ChangeEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { capturesApi } from '../../api/captures';
@@ -44,6 +44,7 @@ export function ScanPage() {
   const [photo, setPhoto] = useState<ImageBitmap>();
   const [manual, setManual] = useState(false);
   const [selection, setSelection] = useState<Rect>();
+  const [highlighted, setHighlighted] = useState(false);
   const [ocr, setOcr] = useState<{ status: 'idle' | 'reading' | 'done' | 'failed'; progress?: OcrProgress }>({ status: 'idle' });
   const [text, setText] = useState('');
   const [words, setWords] = useState<WordDraft[]>();
@@ -74,6 +75,7 @@ export function ScanPage() {
       setPhoto(bitmap);
       setManual(false);
       setSelection(undefined);
+      setHighlighted(false);
       setOcr({ status: 'idle' });
       setText('');
       setWords(undefined);
@@ -191,8 +193,21 @@ export function ScanPage() {
 
         {photo ? (
           <>
-            <p className="scan__hint">Drag over the words you want to read. A tight box reads better than the whole photo.</p>
-            <CropCanvas bitmap={photo} selection={selection} onSelect={setSelection} />
+            <p className="scan__hint">
+              Drag over the words you want to read. The whole photo is saved; the box marks the text and is what gets read.
+            </p>
+            <CropCanvas bitmap={photo} selection={selection} highlighted={highlighted} onSelect={setSelection} />
+            {selection && (
+              <button
+                type="button"
+                className="button button--quiet sign-photo__toggle"
+                aria-pressed={highlighted}
+                onClick={() => setHighlighted((value) => !value)}
+              >
+                {highlighted ? <Maximize size={16} aria-hidden="true" /> : <Focus size={16} aria-hidden="true" />}
+                {highlighted ? 'Show the whole photo' : 'Highlight the text'}
+              </button>
+            )}
             {ocr.status === 'reading' ? (
               <div className="scan__progress" role="status">
                 <span>{ocr.progress?.message ?? 'Reading the sign'}…</span>

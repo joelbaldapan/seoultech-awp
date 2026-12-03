@@ -161,3 +161,7 @@
     width: 100%;
   }
 }
+
+.scan__step > .sign-photo__toggle {
+  justify-self: start;
+}

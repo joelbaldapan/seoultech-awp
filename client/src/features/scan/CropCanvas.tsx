@@ -4,6 +4,8 @@ import type { Rect } from './imageTools';
 interface CropCanvasProps {
   bitmap: ImageBitmap;
   selection: Rect | undefined;
+  /** Dim everything outside the box. Off: the whole photo stays visible, with the box outlined. */
+  highlighted: boolean;
   onSelect(selection: Rect | undefined): void;
 }
 
@@ -18,7 +20,7 @@ function normalise(a: { x: number; y: number }, b: { x: number; y: number }): Re
  * Shows the photo on a canvas and lets the learner drag a box around the text.
  * The box is kept in the photo's own pixels, whatever size the canvas is displayed at.
  */
-export function CropCanvas({ bitmap, selection, onSelect }: CropCanvasProps) {
+export function CropCanvas({ bitmap, selection, highlighted, onSelect }: CropCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dragStart = useRef<{ x: number; y: number } | undefined>(undefined);
   const scale = Math.min(1, MAX_DRAW_SIDE / Math.max(bitmap.width, bitmap.height));
@@ -36,11 +38,13 @@ export function CropCanvas({ bitmap, selection, onSelect }: CropCanvasProps) {
     const box = { x: selection.x * scale, y: selection.y * scale, width: selection.width * scale, height: selection.height * scale };
 
     context.save();
-    context.fillStyle = 'rgba(18, 26, 44, 0.55)';
-    context.beginPath();
-    context.rect(0, 0, canvas.width, canvas.height);
-    context.rect(box.x, box.y, box.width, box.height);
-    context.fill('evenodd');
+    if (highlighted) {
+      context.fillStyle = 'rgba(18, 26, 44, 0.68)';
+      context.beginPath();
+      context.rect(0, 0, canvas.width, canvas.height);
+      context.rect(box.x, box.y, box.width, box.height);
+      context.fill('evenodd');
+    }
 
     const line = Math.max(2, Math.round(canvas.width / 400));
     context.lineWidth = line * 2;
@@ -50,7 +54,7 @@ export function CropCanvas({ bitmap, selection, onSelect }: CropCanvasProps) {
     context.strokeStyle = '#1b3a8f';
     context.strokeRect(box.x, box.y, box.width, box.height);
     context.restore();
-  }, [bitmap, selection, scale]);
+  }, [bitmap, selection, highlighted, scale]);
 
   const toImagePoint = (event: PointerEvent<HTMLCanvasElement>) => {
     const bounds = event.currentTarget.getBoundingClientRect();
