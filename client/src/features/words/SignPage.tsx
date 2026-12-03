@@ -13,6 +13,7 @@ import { Notice } from '../../ui/Notice';
 import { SignPlate } from '../../ui/SignPlate';
 import { PlacePicker } from '../map/PlacePicker';
 import { PlaceSearch } from '../map/PlaceSearch';
+import { usePlaceLabel } from '../map/usePlaceLabel';
 import { WordMap } from '../map/WordMap';
 import type { SavedState } from '../scan/ScanPage';
 import { WordRow } from './WordRow';
@@ -20,10 +21,10 @@ import './words.css';
 
 function EditSignForm({ capture, onSaved, onCancel }: { capture: Capture; onSaved(capture: Capture): void; onCancel(): void }) {
   const [text, setText] = useState(capture.text);
-  const [placeLabel, setPlaceLabel] = useState(capture.placeLabel ?? '');
   const [place, setPlace] = useState<Coordinates | undefined>(
     capture.lat !== null && capture.lng !== null ? { lat: capture.lat, lng: capture.lng } : undefined,
   );
+  const placeName = usePlaceLabel(capture.placeLabel ?? '', place);
   const [fields, setFields] = useState<FieldErrors>({});
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
@@ -33,7 +34,7 @@ function EditSignForm({ capture, onSaved, onCancel }: { capture: Capture; onSave
     setSaving(true);
     setError(undefined);
     try {
-      onSaved(await capturesApi.update(capture.id, { text, placeLabel, ...(place ?? {}) }));
+      onSaved(await capturesApi.update(capture.id, { text, placeLabel: placeName.label, ...(place ?? {}) }));
     } catch (caught) {
       if (caught instanceof ApiError) setFields(caught.fields);
       setError(errorMessage(caught));
@@ -45,12 +46,20 @@ function EditSignForm({ capture, onSaved, onCancel }: { capture: Capture; onSave
     <form className="sign-edit" onSubmit={submit}>
       {error && <Notice tone="error">{error}</Notice>}
       <TextAreaField label="Sign text" lang="ko" value={text} maxLength={500} onChange={(event) => setText(event.target.value)} error={fields.text} />
-      <InputField label="Place name" value={placeLabel} maxLength={80} onChange={(event) => setPlaceLabel(event.target.value)} error={fields.placeLabel} />
+      <InputField
+        label="Place name"
+        value={placeName.label}
+        hint={placeName.hint}
+        maxLength={80}
+        onChange={(event) => placeName.type(event.target.value)}
+        error={fields.placeLabel}
+      />
       <PlaceSearch
         near={place}
         onPick={(found) => {
-          setPlace({ lat: found.lat, lng: found.lng });
-          setPlaceLabel((current) => current || found.name);
+          const at = { lat: found.lat, lng: found.lng };
+          placeName.suggest(found.name, at);
+          setPlace(at);
         }}
       />
       <div className="field">

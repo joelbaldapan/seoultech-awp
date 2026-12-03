@@ -13,6 +13,7 @@ import { InputField, TextAreaField } from '../../ui/Field';
 import { Notice } from '../../ui/Notice';
 import { PlacePicker } from '../map/PlacePicker';
 import { PlaceSearch } from '../map/PlaceSearch';
+import { usePlaceLabel } from '../map/usePlaceLabel';
 import { CropCanvas } from './CropCanvas';
 import { loadPhoto, readPhotoLocation, type Rect, regionForOcr, regionForStorage, wholeImage } from './imageTools';
 import type { OcrEngine, OcrProgress } from './ocr/OcrEngine';
@@ -50,10 +51,11 @@ export function ScanPage() {
   const [dictionary, setDictionary] = useState<DictionaryStatus>();
   const [place, setPlace] = useState<Coordinates>();
   const [placeSource, setPlaceSource] = useState<PlaceSource>();
-  const [placeLabel, setPlaceLabel] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
   const [wordErrors, setWordErrors] = useState<Record<string, string>>({});
+
+  const placeName = usePlaceLabel('', place);
 
   useEffect(() => {
     dictionaryApi.status().then(setDictionary).catch(() => setDictionary(undefined));
@@ -154,7 +156,7 @@ export function ScanPage() {
     setError(undefined);
     try {
       const image = photo ? await regionForStorage(photo, selection ?? wholeImage(photo)) : undefined;
-      const capture = await capturesApi.create({ text, placeLabel, lat: place?.lat, lng: place?.lng, image });
+      const capture = await capturesApi.create({ text, placeLabel: placeName.label, lat: place?.lat, lng: place?.lng, image });
 
       const result: SavedState = { saved: 0, skipped: [] };
       for (const word of keptWords) {
@@ -273,9 +275,10 @@ export function ScanPage() {
           <PlaceSearch
             near={place ?? location.position}
             onPick={(found) => {
-              setPlace({ lat: found.lat, lng: found.lng });
+              const at = { lat: found.lat, lng: found.lng };
+              placeName.suggest(found.name, at);
+              setPlace(at);
               setPlaceSource('search');
-              setPlaceLabel((current) => current || found.name);
             }}
           />
           <PlacePicker
@@ -289,9 +292,10 @@ export function ScanPage() {
             <InputField
               label="Place name"
               placeholder="Gongneung Station, exit 2"
-              value={placeLabel}
+              value={placeName.label}
+              hint={placeName.hint}
               maxLength={80}
-              onChange={(event) => setPlaceLabel(event.target.value)}
+              onChange={(event) => placeName.type(event.target.value)}
             />
             {location.status !== 'unavailable' && (
               <button type="button" className="button" onClick={() => void pinCurrentLocation()} disabled={location.status === 'locating'}>
