@@ -19,6 +19,7 @@ Exchange students in Seoul pass hundreds of Korean signs a day: subway exits, sh
 - **Accounts**: register, sign in, sign out; sessions survive a server restart.
 - **Scan a sign**: take or choose a photo, drag a box around the text, and read it with OCR in the browser (Tesseract.js, Korean + English). Fix anything it misread.
 - **Find the words**: the text is split into words, particles and polite endings are stripped (화장실은 → 화장실, 당기세요 → 당기다), and each word is looked up for an English meaning (Wiktionary, or the Korean Learners' Dictionary first when a key is set). Pick which to keep and edit the meanings.
+- **See the text in context**: the whole photo is saved with the box you drew; on the sign page and in review, "Highlight the text" dims everything around the box, and toggles back.
 - **Pin the place**: taken from the photo's GPS when present, otherwise your current location; search for the place by name (OpenStreetMap), or tap the map. The place name fills in from the pin until you type your own.
 - **Map**: every sign you scanned on a map; signs with words due are highlighted.
 - **Review**: spaced repetition (SM-2) with Again / Hard / Good / Easy, showing the interval each button schedules. With location on, the words found nearest to you come first.
@@ -112,7 +113,7 @@ Every route is under `/api` and returns JSON. Requests that change data must sen
 | GET | /api/captures | Yes | Your signs, newest first (`limit`, `offset`) |
 | POST | /api/captures | Yes | Save a sign: `text`, `placeLabel`, `lat`, `lng`, optional `image` (multipart) |
 | GET | /api/captures/:id | Owner only | One sign |
-| GET | /api/captures/:id/image | Owner only | The sign's cropped photo |
+| GET | /api/captures/:id/image | Owner only | The sign's photo (the box around its text comes with the sign as `highlight`) |
 | PATCH | /api/captures/:id | Owner only | Change text, place name or pin |
 | DELETE | /api/captures/:id | Owner only | Delete a sign, its photo and its words (204) |
 | GET | /api/cards | Yes | Your words; `captureId` filters to one sign (owner only) |
@@ -154,6 +155,10 @@ erDiagram
     real lat
     real lng
     text image_file
+    real highlight_x
+    real highlight_y
+    real highlight_w
+    real highlight_h
     text created_at
     text updated_at
   }
@@ -260,7 +265,8 @@ Services receive their dependencies through the constructor, so each one can be 
 - **Location.** Web pages cannot track location in the background, so "nearby first" applies when you open the app, not as a notification when you walk past.
 - **First scan.** The OCR engine and Korean model (a few MB) download from jsDelivr the first time; after that the browser caches them.
 - **Map tiles.** OpenStreetMap's public tile server is fine for a class demo; a deployed version should use a tile provider with its own key.
-- **Photos on disk.** Cropped photos live in `data/uploads`, so they disappear with the Codespace; a deployment would need persistent storage.
+- **Photos on disk.** Photos live in `data/uploads`, so they disappear with the Codespace; the Railway deployment keeps them on its volume.
+- **Whole photos.** The full photo is kept so the sign can be seen in context, which means it can include passers-by. Photos are shrunk to 1600 px and stripped of metadata before upload, and only their owner can open them.
 
 ## Credits and AI tools
 
