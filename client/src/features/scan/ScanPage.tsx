@@ -12,6 +12,7 @@ import type { Coordinates, DictionaryStatus } from '../../lib/types';
 import { InputField, TextAreaField } from '../../ui/Field';
 import { Notice } from '../../ui/Notice';
 import { PlacePicker } from '../map/PlacePicker';
+import { PlaceSearch } from '../map/PlaceSearch';
 import { CropCanvas } from './CropCanvas';
 import { loadPhoto, readPhotoLocation, type Rect, regionForOcr, regionForStorage, wholeImage } from './imageTools';
 import type { OcrEngine, OcrProgress } from './ocr/OcrEngine';
@@ -21,11 +22,12 @@ import './scan.css';
 
 const ocrEngine: OcrEngine = tesseractEngine;
 
-type PlaceSource = 'photo' | 'device' | 'map';
+type PlaceSource = 'photo' | 'device' | 'map' | 'search';
 const PLACE_SOURCE_TEXT: Record<PlaceSource, string> = {
   photo: 'Pinned from the location saved in your photo.',
   device: 'Pinned where you are now.',
   map: 'Pinned where you tapped.',
+  search: 'Pinned at the place you searched for.',
 };
 
 export interface SavedState {
@@ -77,6 +79,8 @@ export function ScanPage() {
       if (fromPhoto) {
         setPlace(fromPhoto);
         setPlaceSource('photo');
+      } else {
+        void pinCurrentLocation({ onlyIfEmpty: true });
       }
     } catch {
       setError('That file could not be opened as a photo. Try a JPEG or PNG.');
@@ -120,13 +124,7 @@ export function ScanPage() {
         }),
       );
       if (!analysis.dictionaryAvailable) setError('The dictionary is not responding, so type the meanings yourself for now.');
-      if (!place) {
-        const here = await location.locate();
-        if (here) {
-          setPlace(here);
-          setPlaceSource('device');
-        }
-      }
+      if (!place) void pinCurrentLocation({ onlyIfEmpty: true });
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -134,12 +132,12 @@ export function ScanPage() {
     }
   };
 
-  const useCurrentLocation = async () => {
-    const here = await location.locate();
-    if (here) {
-      setPlace(here);
-      setPlaceSource('device');
-    }
+  /** Pins where the learner is. With onlyIfEmpty, a pin they already chose is left alone. */
+  const pinCurrentLocation = async ({ onlyIfEmpty = false } = {}) => {
+    const here = location.position ?? (await location.locate());
+    if (!here) return;
+    setPlace((current) => (onlyIfEmpty && current ? current : here));
+    setPlaceSource((current) => (onlyIfEmpty && current ? current : 'device'));
   };
 
   const save = async () => {
@@ -219,7 +217,14 @@ export function ScanPage() {
               <span className="photo-drop__detail">JPEG, PNG or WebP. Only the part you box is saved.</span>
             </label>
             {!manual && (
-              <button type="button" className="button button--quiet" onClick={() => setManual(true)}>
+              <button
+                type="button"
+                className="button button--quiet"
+                onClick={() => {
+                  setManual(true);
+                  void pinCurrentLocation({ onlyIfEmpty: true });
+                }}
+              >
                 No photo? Type the sign text instead
               </button>
             )}
@@ -265,6 +270,14 @@ export function ScanPage() {
           <p className="scan__hint">
             {placeSource ? `${PLACE_SOURCE_TEXT[placeSource]} Tap the map to move the pin.` : 'Tap the map where you saw the sign.'}
           </p>
+          <PlaceSearch
+            near={place ?? location.position}
+            onPick={(found) => {
+              setPlace({ lat: found.lat, lng: found.lng });
+              setPlaceSource('search');
+              setPlaceLabel((current) => current || found.name);
+            }}
+          />
           <PlacePicker
             value={place}
             onChange={(next) => {
@@ -281,7 +294,7 @@ export function ScanPage() {
               onChange={(event) => setPlaceLabel(event.target.value)}
             />
             {location.status !== 'unavailable' && (
-              <button type="button" className="button" onClick={useCurrentLocation} disabled={location.status === 'locating'}>
+              <button type="button" className="button" onClick={() => void pinCurrentLocation()} disabled={location.status === 'locating'}>
                 <LocateFixed size={16} aria-hidden="true" />
                 {location.status === 'locating' ? 'Finding you…' : 'Pin where I am'}
               </button>

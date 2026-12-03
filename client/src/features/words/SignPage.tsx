@@ -12,6 +12,7 @@ import { InputField, TextAreaField } from '../../ui/Field';
 import { Notice } from '../../ui/Notice';
 import { SignPlate } from '../../ui/SignPlate';
 import { PlacePicker } from '../map/PlacePicker';
+import { PlaceSearch } from '../map/PlaceSearch';
 import { WordMap } from '../map/WordMap';
 import type { SavedState } from '../scan/ScanPage';
 import { WordRow } from './WordRow';
@@ -45,6 +46,13 @@ function EditSignForm({ capture, onSaved, onCancel }: { capture: Capture; onSave
       {error && <Notice tone="error">{error}</Notice>}
       <TextAreaField label="Sign text" lang="ko" value={text} maxLength={500} onChange={(event) => setText(event.target.value)} error={fields.text} />
       <InputField label="Place name" value={placeLabel} maxLength={80} onChange={(event) => setPlaceLabel(event.target.value)} error={fields.placeLabel} />
+      <PlaceSearch
+        near={place}
+        onPick={(found) => {
+          setPlace({ lat: found.lat, lng: found.lng });
+          setPlaceLabel((current) => current || found.name);
+        }}
+      />
       <div className="field">
         <span className="field__label">Pin (tap the map to move it)</span>
         <PlacePicker value={place} onChange={setPlace} />
