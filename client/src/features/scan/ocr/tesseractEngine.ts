@@ -24,11 +24,12 @@ function getWorker(): Promise<Worker> {
   return workerPromise;
 }
 
-/** Keeps lines that contain letters or numbers and squeezes the whitespace Tesseract leaves behind. */
+/** Keeps lines that contain letters or numbers, and drops the stray marks and spaces Tesseract leaves behind. */
 function tidy(text: string): string {
   return text
     .split('\n')
-    .map((line) => line.replace(/\s+/g, ' ').trim())
+    // Sign borders often come back as | characters.
+    .map((line) => line.replace(/[|｜]/g, ' ').replace(/\s+/g, ' ').trim())
     .filter((line) => /[가-힣A-Za-z0-9]/.test(line))
     .join('\n');
 }
