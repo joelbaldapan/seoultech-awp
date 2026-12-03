@@ -59,6 +59,7 @@ export function WordPicker({ words, errors, onChange }: WordPickerProps) {
                 <input
                   id={meaningId}
                   className="input"
+                  list={word.suggestions.length > 1 ? `${word.key}-meanings` : undefined}
                   value={word.meaning}
                   placeholder="Meaning"
                   disabled={!word.keep}
@@ -66,13 +67,12 @@ export function WordPicker({ words, errors, onChange }: WordPickerProps) {
                   onChange={(event) => update(word.key, { meaning: event.target.value })}
                 />
               </div>
-              {word.surface && word.surface !== word.term && (
-                <p className="word-row__note">
-                  On the sign as <span lang="ko">{word.surface}</span>
-                </p>
-              )}
-              {word.suggestions.length > 1 && word.keep && (
-                <p className="word-row__note">Also means: {word.suggestions.slice(1).join(', ')}</p>
+              {word.suggestions.length > 1 && (
+                <datalist id={`${word.key}-meanings`}>
+                  {word.suggestions.map((suggestion) => (
+                    <option key={suggestion} value={suggestion} />
+                  ))}
+                </datalist>
               )}
               {errors[word.key] && <p className="field__error word-row__error">{errors[word.key]}</p>}
             </li>

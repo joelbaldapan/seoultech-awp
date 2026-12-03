@@ -29,11 +29,6 @@
   font-size: clamp(var(--text-3xl), 12vw, 4.5rem);
 }
 
-.review__where {
-  font-size: var(--text-sm);
-  color: var(--color-ink-muted);
-}
-
 .review__reveal {
   margin-top: var(--space-4);
 }

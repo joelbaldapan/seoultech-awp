@@ -2,18 +2,20 @@ import { type InputHTMLAttributes, type TextareaHTMLAttributes, useId } from 're
 
 interface FieldFrameProps {
   label: string;
+  /** Keep the label for screen readers only, when a heading right above already names the field. */
+  hideLabel?: boolean;
   hint?: string | undefined;
   error?: string | undefined;
 }
 
 type InputFieldProps = FieldFrameProps & InputHTMLAttributes<HTMLInputElement> & { hangul?: boolean };
 
-export function InputField({ label, hint, error, hangul, className, ...input }: InputFieldProps) {
+export function InputField({ label, hideLabel, hint, error, hangul, className, ...input }: InputFieldProps) {
   const id = useId();
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
   return (
     <div className="field">
-      <label className="field__label" htmlFor={id}>
+      <label className={hideLabel ? 'visually-hidden' : 'field__label'} htmlFor={id}>
         {label}
       </label>
       <input
@@ -39,12 +41,12 @@ export function InputField({ label, hint, error, hangul, className, ...input }: 
 
 type TextAreaFieldProps = FieldFrameProps & TextareaHTMLAttributes<HTMLTextAreaElement>;
 
-export function TextAreaField({ label, hint, error, className, ...textarea }: TextAreaFieldProps) {
+export function TextAreaField({ label, hideLabel, hint, error, className, ...textarea }: TextAreaFieldProps) {
   const id = useId();
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
   return (
     <div className="field">
-      <label className="field__label" htmlFor={id}>
+      <label className={hideLabel ? 'visually-hidden' : 'field__label'} htmlFor={id}>
         {label}
       </label>
       <textarea

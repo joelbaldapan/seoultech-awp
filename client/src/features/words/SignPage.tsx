@@ -50,7 +50,7 @@ function EditSignForm({ capture, onSaved, onCancel }: { capture: Capture; onSave
       <InputField
         label="Place name"
         value={placeName.label}
-        hint={placeName.hint}
+        placeholder={placeName.placeholder}
         maxLength={80}
         onChange={(event) => placeName.type(event.target.value)}
         error={fields.placeLabel}
@@ -190,9 +190,8 @@ export function SignPage() {
         <div className="sign-hero__text">
           <h1 className="visually-hidden">{capture.text}</h1>
           <div className={capture.text.length > 14 ? 'sign-hero__plate sign-hero__plate--long' : 'sign-hero__plate'}>
-            <SignPlate sub={capture.placeLabel ?? undefined}>{capture.text}</SignPlate>
+            <SignPlate sub={[capture.placeLabel, formatDate(capture.createdAt)].filter(Boolean).join(' · ')}>{capture.text}</SignPlate>
           </div>
-          <p className="sign-hero__meta">Scanned {formatDate(capture.createdAt)}</p>
           {!editing && (
             <button type="button" className="button" onClick={() => setEditing(true)}>
               <Pencil size={16} aria-hidden="true" />

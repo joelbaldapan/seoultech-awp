@@ -66,8 +66,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
         <figure className="auth__example">
           <SignPlate sub="exit">출구</SignPlate>
           <figcaption>
-            Saved at Gongneung Station, exit 2. Comes back for review in 3 days, first in line when you walk past
-            again.
+            Gongneung Station, exit 2 · back in 3 days
           </figcaption>
         </figure>
       </section>
@@ -89,7 +88,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
             label="Password"
             type="password"
             autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-            hint={mode === 'register' ? 'At least 8 characters.' : undefined}
+            placeholder={mode === 'register' ? 'At least 8 characters' : undefined}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             error={fields.password}

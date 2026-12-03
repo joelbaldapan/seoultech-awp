@@ -7,6 +7,8 @@ import './map.css';
 
 interface PlacePickerProps {
   value: Coordinates | undefined;
+  /** A few words on the map saying where the pin came from. */
+  badge?: string | undefined;
   onChange(value: Coordinates): void;
 }
 
@@ -24,13 +26,21 @@ function FollowValue({ value }: Pick<PlacePickerProps, 'value'>) {
 }
 
 /** A small map: tap anywhere to put the pin there. */
-export function PlacePicker({ value, onChange }: PlacePickerProps) {
+export function PlacePicker({ value, badge, onChange }: PlacePickerProps) {
   return (
-    <MapContainer center={value ? [value.lat, value.lng] : SEOUL} zoom={value ? 16 : 11} className="place-picker" aria-label="Where you saw the sign. Tap to move the pin.">
-      <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
-      <ClickToPlace onChange={onChange} />
-      <FollowValue value={value} />
-      {value && <CircleMarker center={[value.lat, value.lng]} radius={10} className="pin pin--chosen" />}
-    </MapContainer>
+    <div className="place-picker-frame">
+      <MapContainer
+        center={value ? [value.lat, value.lng] : SEOUL}
+        zoom={value ? 16 : 11}
+        className="place-picker"
+        aria-label="Where you saw the sign. Tap to move the pin."
+      >
+        <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
+        <ClickToPlace onChange={onChange} />
+        <FollowValue value={value} />
+        {value && <CircleMarker center={[value.lat, value.lng]} radius={10} className="pin pin--chosen" />}
+      </MapContainer>
+      {badge && <span className="place-picker__badge">{badge}</span>}
+    </div>
   );
 }

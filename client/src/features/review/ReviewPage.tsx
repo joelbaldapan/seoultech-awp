@@ -113,7 +113,6 @@ export function ReviewPage() {
     return (
       <div className="page review review--finished">
         <h1>Nothing to review right now</h1>
-        <p>Words come back when they are due. Scan another sign to add new ones.</p>
         <div className="review__finish-actions">
           <Link to="/scan" className="button button--primary">
             Scan a sign
@@ -129,8 +128,7 @@ export function ReviewPage() {
   if (!card) {
     return (
       <div className="page review review--finished">
-        <h1>Done for now</h1>
-        <p>You reviewed {plural(session.length, 'word')}. Each one is scheduled to come back just before you would forget it.</p>
+        <h1>{plural(session.length, 'word')} reviewed</h1>
         <div className="review__finish-actions">
           <Link to="/" className="button button--primary">
             Back to the map
@@ -163,11 +161,9 @@ export function ReviewPage() {
       {error && <Notice tone="error">{error}</Notice>}
 
       <section className="review__card" aria-live="polite">
-        <SignPlate>{card.term}</SignPlate>
-        <p className="review__where">
-          Found at {card.place.label ?? 'a sign you scanned'}
-          {distance && <span className="numeric"> · {distance} from you</span>}
-        </p>
+        <SignPlate sub={[card.place.label ?? 'A sign you scanned', distance && `${distance} away`].filter(Boolean).join(' · ')}>
+          {card.term}
+        </SignPlate>
 
         {revealed ? (
           <div className="review__answer">

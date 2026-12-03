@@ -44,14 +44,7 @@ export function WordsPage() {
   return (
     <div className="page">
       <header className="page__header">
-        <div>
-          <h1>Your signs</h1>
-          {library.data && (
-            <p className="page__lede numeric">
-              {plural(entries.length, 'sign')} · {plural(wordCount, 'word')}
-            </p>
-          )}
-        </div>
+        <h1 className="numeric">{library.data ? `${plural(entries.length, 'sign')}, ${plural(wordCount, 'word')}` : 'Your signs'}</h1>
         {entries.length > 0 && (
           <div className="words-search">
             <Search size={18} aria-hidden="true" />
@@ -83,7 +76,6 @@ export function WordsPage() {
       {!library.loading && entries.length === 0 && !library.error && (
         <section className="words-empty">
           <h2>No signs yet</h2>
-          <p>Scan a sign and the words you keep will be listed here, grouped by where you found them.</p>
           <Link to="/scan" className="button button--primary">
             <Camera size={18} aria-hidden="true" />
             Scan a sign

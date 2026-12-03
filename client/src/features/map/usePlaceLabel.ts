@@ -58,12 +58,8 @@ export function usePlaceLabel(initial: string, place: Coordinates | undefined) {
     return () => clearTimeout(timer);
   }, [place, suggest]);
 
-  const hint =
-    source === 'auto'
-      ? 'Filled in from the pin. Change it to something you will recognise.'
-      : lookingUp && source === 'empty'
-        ? 'Finding the name of this spot…'
-        : undefined;
+  /** While the name is being looked up, the empty field says so itself. */
+  const placeholder = lookingUp && source === 'empty' ? 'Finding the name of this spot…' : undefined;
 
-  return { label, source, hint, type, suggest };
+  return { label, source, placeholder, type, suggest };
 }

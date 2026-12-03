@@ -1,4 +1,5 @@
-import { Camera, LocateFixed } from 'lucide-react';
+import { CalendarClock, Camera, LocateFixed } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { capturesApi } from '../../api/captures';
 import { cardsApi } from '../../api/cards';
@@ -9,6 +10,7 @@ import { errorMessage } from '../../lib/http';
 import type { Capture, Card } from '../../lib/types';
 import { useResource } from '../../lib/useResource';
 import { Notice } from '../../ui/Notice';
+import { SegmentedControl } from '../../ui/SegmentedControl';
 import { type MapPin, WordMap } from './WordMap';
 
 const DUE_PREVIEW = 8;
@@ -43,13 +45,22 @@ function toPins(captures: Capture[], cards: Card[], dueCaptureIds: Set<number>):
     }));
 }
 
+type Order = 'nearest' | 'due';
+
 export function MapPage() {
   const location = useLearnerLocation();
+  const [order, setOrder] = useState<Order>(location.status === 'ready' ? 'nearest' : 'due');
+  const learner = order === 'nearest' ? location.position : undefined;
+
+  const chooseOrder = (next: Order) => {
+    setOrder(next);
+    if (next === 'nearest' && !location.position) void location.locate();
+  };
   const library = useResource(async (signal) => {
     const [{ captures }, cards] = await Promise.all([capturesApi.list(signal), cardsApi.list({}, signal)]);
     return { captures, cards };
   }, []);
-  const queue = useResource((signal) => reviewsApi.queue(location.position, signal), [location.position]);
+  const queue = useResource((signal) => reviewsApi.queue(learner, signal), [learner]);
 
   const captures = library.data?.captures ?? [];
   const dueCards = queue.data?.cards ?? [];
@@ -69,10 +80,6 @@ export function MapPage() {
         {isEmpty ? (
           <section className="map-empty">
             <h1>Start your map with one sign</h1>
-            <p>
-              Pick something you pass every day: a subway exit, a shop front, a notice in your building. Every word you
-              keep gets a pin here, and comes back for review near where you found it.
-            </p>
             <Link to="/scan" className="button button--primary button--large">
               <Camera size={18} aria-hidden="true" />
               Scan your first sign
@@ -84,20 +91,22 @@ export function MapPage() {
               <h1 className="numeric">
                 {queue.data ? (queue.data.dueCount > 0 ? `${plural(queue.data.dueCount, 'word')} due` : 'Nothing due right now') : 'Words due'}
               </h1>
-              {location.status === 'ready' ? (
-                <p className="due-head__sort">Closest to you first.</p>
-              ) : (
-                <p className="due-head__sort">
-                  {location.status === 'denied'
-                    ? 'Location is blocked, so words are in due order.'
-                    : 'Words are in due order.'}{' '}
-                  {location.status !== 'denied' && location.status !== 'unavailable' && (
-                    <button type="button" className="button button--quiet" onClick={() => void location.locate()} disabled={location.status === 'locating'}>
-                      <LocateFixed size={16} aria-hidden="true" />
-                      {location.status === 'locating' ? 'Finding you…' : 'Sort by distance from me'}
-                    </button>
-                  )}
-                </p>
+              {queue.data && queue.data.dueCount > 1 && (
+                <SegmentedControl<Order>
+                  label="Order of due words"
+                  value={order === 'nearest' && location.position ? 'nearest' : 'due'}
+                  onChange={chooseOrder}
+                  options={[
+                    {
+                      value: 'nearest',
+                      label: location.status === 'locating' ? 'Finding you…' : 'Nearest',
+                      icon: LocateFixed,
+                      disabled: location.status === 'denied' || location.status === 'unavailable',
+                      title: 'Location is blocked in this browser',
+                    },
+                    { value: 'due', label: 'Due first', icon: CalendarClock },
+                  ]}
+                />
               )}
               {queue.data && queue.data.dueCount > 0 && (
                 <Link to="/review" className="button button--primary button--large button--block">

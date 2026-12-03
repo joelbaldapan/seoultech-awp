@@ -25,10 +25,10 @@ const ocrEngine: OcrEngine = tesseractEngine;
 
 type PlaceSource = 'photo' | 'device' | 'map' | 'search';
 const PLACE_SOURCE_TEXT: Record<PlaceSource, string> = {
-  photo: 'Pinned from the location saved in your photo.',
-  device: 'Pinned where you are now.',
-  map: 'Pinned where you tapped.',
-  search: 'Pinned at the place you searched for.',
+  photo: 'From the photo',
+  device: 'Your location',
+  map: 'Tapped',
+  search: 'Search result',
 };
 
 export interface SavedState {
@@ -181,10 +181,7 @@ export function ScanPage() {
 
   return (
     <div className="page scan">
-      <header className="scan__header">
-        <h1>Scan a sign</h1>
-        <p className="page__lede">Photograph it, box the Korean, and keep the words worth learning.</p>
-      </header>
+      <h1>Scan a sign</h1>
 
       {error && <Notice tone="error">{error}</Notice>}
 
@@ -193,10 +190,14 @@ export function ScanPage() {
 
         {photo ? (
           <>
-            <p className="scan__hint">
-              Drag over the words you want to read. The whole photo is saved; the box marks the text and is what gets read.
-            </p>
-            <CropCanvas bitmap={photo} selection={selection} highlighted={highlighted} onSelect={setSelection} />
+            <div className="crop-frame">
+              <CropCanvas bitmap={photo} selection={selection} highlighted={highlighted} onSelect={setSelection} />
+              {!selection && (
+                <span className="crop-frame__prompt" aria-hidden="true">
+                  Drag over the Korean
+                </span>
+              )}
+            </div>
             {selection && (
               <button
                 type="button"
@@ -232,7 +233,6 @@ export function ScanPage() {
               <input type="file" accept="image/*" className="visually-hidden" onChange={choosePhoto} />
               <ImagePlus size={28} aria-hidden="true" />
               <span className="photo-drop__title">Take or choose a photo</span>
-              <span className="photo-drop__detail">JPEG, PNG or WebP. The whole photo is saved, with your box marking the text.</span>
             </label>
             {!manual && (
               <button
@@ -255,7 +255,8 @@ export function ScanPage() {
           <h2 id="step-text">What the sign says</h2>
           <TextAreaField
             label="Sign text"
-            hint={manual ? 'Type the Korean exactly as it appears.' : 'Fix anything the reader got wrong before looking up words.'}
+            hideLabel
+            placeholder={manual ? '출구, 금연, 화장실…' : undefined}
             lang="ko"
             value={text}
             onChange={(event) => setText(event.target.value)}
@@ -277,7 +278,7 @@ export function ScanPage() {
               The dictionary is switched off on this server, so type each meaning yourself.
             </Notice>
           )}
-          {words.length === 0 && <p className="scan__hint">No Korean words were found in the text. Add them yourself below.</p>}
+          {words.length === 0 && <p className="scan__hint">No Korean words found. Add them below.</p>}
           <WordPicker words={words} errors={wordErrors} onChange={setWords} />
         </section>
       )}
@@ -285,9 +286,6 @@ export function ScanPage() {
       {words && (
         <section className="scan__step" aria-labelledby="step-place">
           <h2 id="step-place">Where you saw it</h2>
-          <p className="scan__hint">
-            {placeSource ? `${PLACE_SOURCE_TEXT[placeSource]} Tap the map to move the pin.` : 'Tap the map where you saw the sign.'}
-          </p>
           <PlaceSearch
             near={place ?? location.position}
             onPick={(found) => {
@@ -299,6 +297,7 @@ export function ScanPage() {
           />
           <PlacePicker
             value={place}
+            badge={placeSource ? PLACE_SOURCE_TEXT[placeSource] : 'Tap to pin'}
             onChange={(next) => {
               setPlace(next);
               setPlaceSource('map');
@@ -307,20 +306,23 @@ export function ScanPage() {
           <div className="scan__place-row">
             <InputField
               label="Place name"
-              placeholder="Gongneung Station, exit 2"
               value={placeName.label}
-              hint={placeName.hint}
+              placeholder={placeName.placeholder ?? 'Gongneung Station, exit 2'}
               maxLength={80}
               onChange={(event) => placeName.type(event.target.value)}
             />
             {location.status !== 'unavailable' && (
-              <button type="button" className="button" onClick={() => void pinCurrentLocation()} disabled={location.status === 'locating'}>
+              <button
+                type="button"
+                className="button"
+                onClick={() => void pinCurrentLocation()}
+                disabled={location.status === 'locating' || location.status === 'denied'}
+              >
                 <LocateFixed size={16} aria-hidden="true" />
-                {location.status === 'locating' ? 'Finding you…' : 'Pin where I am'}
+                {location.status === 'locating' ? 'Finding you…' : location.status === 'denied' ? 'Location blocked' : 'Pin where I am'}
               </button>
             )}
           </div>
-          {location.status === 'denied' && <p className="field__hint">Location is blocked in this browser, so tap the map instead.</p>}
         </section>
       )}
 
