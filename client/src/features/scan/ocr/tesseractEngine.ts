@@ -36,10 +36,12 @@ function tidy(text: string): string {
 
 export const tesseractEngine: OcrEngine = {
   id: 'tesseract',
-  async recognize(image, onProgress) {
+  async recognize(image, layout, onProgress) {
     listener = onProgress;
     try {
       const worker = await getWorker();
+      const { PSM } = await import('tesseract.js');
+      await worker.setParameters({ tessedit_pageseg_mode: layout === 'line' ? PSM.SINGLE_LINE : PSM.SINGLE_BLOCK });
       const { data } = await worker.recognize(image);
       return tidy(data.text);
     } finally {

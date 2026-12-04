@@ -1,5 +1,6 @@
 import exifr from 'exifr';
 import type { Coordinates, Highlight } from '../../lib/types';
+import type { OcrLayout } from './ocr/OcrEngine';
 
 export interface Rect {
   x: number;
@@ -50,6 +51,11 @@ export const wholeImage = (bitmap: ImageBitmap): Rect => ({ x: 0, y: 0, width: b
 export function regionForOcr(bitmap: ImageBitmap, region: Rect): Promise<Blob> {
   const width = Math.min(2000, Math.max(1000, region.width));
   return toJpeg(drawRegion(bitmap, region, width, 'grayscale(1) contrast(1.35)'), 0.92);
+}
+
+/** A box much wider than it is tall is read as a single line of text. */
+export function layoutFor(region: Rect): OcrLayout {
+  return region.width >= region.height * 2.2 ? 'line' : 'block';
 }
 
 const MAX_STORED_SIDE = 1600;

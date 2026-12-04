@@ -15,7 +15,7 @@ import { PlacePicker } from '../map/PlacePicker';
 import { PlaceSearch } from '../map/PlaceSearch';
 import { usePlaceLabel } from '../map/usePlaceLabel';
 import { CropCanvas } from './CropCanvas';
-import { loadPhoto, photoForStorage, readPhotoLocation, type Rect, regionForOcr, toHighlight, wholeImage } from './imageTools';
+import { layoutFor, loadPhoto, photoForStorage, readPhotoLocation, type Rect, regionForOcr, toHighlight, wholeImage } from './imageTools';
 import type { OcrEngine, OcrProgress } from './ocr/OcrEngine';
 import { tesseractEngine } from './ocr/tesseractEngine';
 import { newDraftKey, type WordDraft, WordPicker } from './WordPicker';
@@ -96,8 +96,10 @@ export function ScanPage() {
     setError(undefined);
     setOcr({ status: 'reading', progress: { message: 'Preparing the photo', progress: 0 } });
     try {
-      const image = await regionForOcr(photo, selection ?? wholeImage(photo));
-      const recognised = await ocrEngine.recognize(image, (progress) => setOcr({ status: 'reading', progress }));
+      const region = selection ?? wholeImage(photo);
+      const image = await regionForOcr(photo, region);
+      const layout = selection ? layoutFor(selection) : 'block';
+      const recognised = await ocrEngine.recognize(image, layout, (progress) => setOcr({ status: 'reading', progress }));
       setText(recognised);
       setOcr({ status: 'done' });
       if (!recognised) setError('No text was found in that area. Box just the Korean text, or type it below.');
